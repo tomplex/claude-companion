@@ -18,15 +18,15 @@ def main(argv: list[str] | None = None) -> int:
         level=os.environ.get("HISTORY_LOG_LEVEL", "INFO"),
         format="%(asctime)s %(levelname)s %(name)s: %(message)s",
     )
-    # Mirror server.py: load ANTHROPIC_API_KEY from the periscope repo's .env.
-    # The CLI is normally invoked from the repo root via `uv run` so this works.
+    # ANTHROPIC_API_KEY lives in a file, not the shell: exported, it would
+    # switch Claude Code itself to API billing. An installed command has no
+    # repo root to find a .env in, so the file sits beside the index.
     try:
         from pathlib import Path as _Path
 
         from dotenv import load_dotenv
 
-        # Walk up from this file: history/cli.py → history/ → repo root
-        load_dotenv(_Path(__file__).parent.parent / ".env")
+        load_dotenv(os.environ.get("CLAUDE_HISTORY_ENV") or _Path.home() / ".claude" / "history.env")
     except ImportError:
         pass  # python-dotenv not installed; ANTHROPIC_API_KEY must be exported
     argv = list(sys.argv[1:] if argv is None else argv)
@@ -49,7 +49,7 @@ def _print_help(*, file=None) -> None:
     # bypass pytest's capsys replacement; resolve sys.stdout at call time.
     if file is None:
         file = sys.stdout
-    print("usage: python -m history <verb> [args]", file=file)
+    print("usage: claude-history <verb> [args]", file=file)
     print("verbs: " + ", ".join(_VERBS), file=file)
 
 
@@ -149,6 +149,35 @@ def _cmd_search(argv: list[str]) -> int:
                 ]
             )
         )
+    return 0
+
+
+# --- verb: show ---------------------------------------------------------
+
+
+def _cmd_show(argv: list[str]) -> int:
+    """One session as JSON: its row plus a slice of its compacted messages.
+    The default slice is the last 30, where a conversation's resolution is."""
+    parser = argparse.ArgumentParser(prog="history show")
+    parser.add_argument("session_id")
+    parser.add_argument("--offset", type=int, default=-30, help="first message; negative counts from the end")
+    parser.add_argument("--limit", type=int, default=30)
+    parser.add_argument("--db-path", default=None)
+    args = parser.parse_args(argv)
+    from .search import compact_messages, get_session
+
+    session = get_session(args.session_id, db_path=args.db_path)
+    if session is None:
+        print(f"no session {args.session_id!r} in the index", file=sys.stderr)
+        return 1
+    messages = compact_messages(session["messages"])
+    start = args.offset if args.offset >= 0 else max(0, len(messages) + args.offset)
+    # notable_cmds holds whole multi-line scripts: untrimmed they outweigh the messages.
+    session["notable_cmds"] = [c if len(c) <= 150 else c[:150] + "…[truncated]" for c in session["notable_cmds"][:10]]
+    session["total_messages"] = len(messages)
+    session["offset"] = start
+    session["messages"] = messages[start : start + max(1, args.limit)]
+    print(json.dumps(session, indent=2))
     return 0
 
 
@@ -296,6 +325,7 @@ _VERBS = {
     "hook": _cmd_hook,
     "backfill": _cmd_backfill,
     "search": _cmd_search,
+    "show": _cmd_show,
     "stats": _cmd_stats,
     "clean": _cmd_clean,
     "reindex": _cmd_reindex,

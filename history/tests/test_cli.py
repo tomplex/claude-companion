@@ -119,3 +119,46 @@ def test_cli_backfill_dry_run_without_projects_dir(tmp_path, capsys):
     # no exception and rc=0.
     rc2 = main(["backfill", "--dry-run"])
     assert rc2 == 0
+
+
+def test_cli_show_prints_the_session_and_a_slice_of_its_messages(tmp_path, fixture_dir, capsys):
+    import json
+    import os
+
+    cwd_dir = tmp_path / "projects" / "-Users-tom-dev-foo"
+    cwd_dir.mkdir(parents=True)
+    shutil.copy(fixture_dir / "normal_session.jsonl", cwd_dir / "n1.jsonl")
+    os.utime(cwd_dir / "n1.jsonl", (1700000000, 1700000000))
+    db_path = tmp_path / "h.db"
+    with patch("history.indexer.get_anthropic_client", return_value=_fake_anthropic()):
+        main(["backfill", "--projects-dir", str(tmp_path / "projects"), "--db-path", str(db_path), "--workers", "1"])
+    capsys.readouterr()  # discard backfill output
+
+    rc = main(["show", "normal-001", "--db-path", str(db_path)])
+    whole = json.loads(capsys.readouterr().out)
+    assert rc == 0
+    assert whole["session_id"] == "normal-001"
+    assert whole["total_messages"] == len(whole["messages"]) > 1
+    assert {m["role"] for m in whole["messages"]} >= {"user", "assistant"}
+
+    main(["show", "normal-001", "--db-path", str(db_path), "--offset", "1", "--limit", "1"])
+    one = json.loads(capsys.readouterr().out)
+    assert one["messages"] == whole["messages"][1:2]
+    assert one["total_messages"] == whole["total_messages"]
+
+
+def test_cli_show_unknown_session_exits_1(tmp_path, capsys):
+    assert main(["show", "nope", "--db-path", str(tmp_path / "h.db")]) == 1
+    assert capsys.readouterr().out == ""
+
+
+def test_cli_loads_the_key_file_named_by_env(tmp_path, monkeypatch):
+    import os
+
+    env_file = tmp_path / "history.env"
+    env_file.write_text("CLAUDE_HISTORY_TEST_MARKER=from-file\n")
+    monkeypatch.setenv("CLAUDE_HISTORY_ENV", str(env_file))
+    monkeypatch.setenv("CLAUDE_HISTORY_TEST_MARKER", "x")  # so teardown removes what main() loads
+    monkeypatch.delenv("CLAUDE_HISTORY_TEST_MARKER")
+    main([])
+    assert os.environ["CLAUDE_HISTORY_TEST_MARKER"] == "from-file"
