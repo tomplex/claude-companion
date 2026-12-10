@@ -37,6 +37,14 @@ export const cwdsIn = (transcript: string): string[] => [
   ),
 ];
 
+// Claude rewrites its own short title (`ai-title`/`aiTitle`) and the owning account
+// (`session-owner`/`accountUuid`) at every turn, so the last one in a transcript is current.
+export function lastField(transcript: string, type: string, field: string): string | undefined {
+  const records = [...transcript.matchAll(new RegExp(`"type":"${type}","${field}":"((?:[^"\\\\]|\\\\.)*)"`, "g"))];
+  const last = records.at(-1);
+  return last && (JSON.parse(`"${last[1]}"`) as string);
+}
+
 // The index's directory is the session's first; a session that entered a worktree is filed
 // under the worktree, so a directory the transcript's folder is named after wins while it exists.
 // Otherwise: the index's directory, the repo of a removed worktree, the nearest existing parent.

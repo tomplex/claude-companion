@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { cwdsIn, encodeDir, parseRows, resumeDir, tabConfig } from "./resume.ts";
+import { cwdsIn, encodeDir, lastField, parseRows, resumeDir, tabConfig } from "./resume.ts";
 
 const existing = (...paths: string[]) => (path: string) => paths.includes(path) || path === "/";
 
@@ -16,6 +16,12 @@ test("encodeDir matches Claude's folder names", () => {
 
 test("cwdsIn lists each directory once and ignores a cut line", () => {
   assert.deepEqual(cwdsIn('{"cwd":"/a"}\n{"cwd":"/a"}\n{"cwd":"/b"}\n{"cwd":"/c'), ["/a", "/b"]);
+});
+
+test("lastField takes the newest record and unescapes it", () => {
+  const transcript = '{"type":"ai-title","aiTitle":"Old"}\n{"type":"ai-title","aiTitle":"Fix \\"x\\" bug","sessionId":"1"}\n';
+  assert.equal(lastField(transcript, "ai-title", "aiTitle"), 'Fix "x" bug');
+  assert.equal(lastField(transcript, "session-owner", "accountUuid"), undefined);
 });
 
 test("resumeDir prefers the directory the transcript is filed under", () => {
