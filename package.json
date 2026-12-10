@@ -1,0 +1,32 @@
+{
+  "$schema": "https://www.raycast.com/schemas/extension.json",
+  "name": "claude-history",
+  "title": "Claude History",
+  "description": "Search past Claude Code conversations and resume them in Warp",
+  "icon": "icon.png",
+  "author": "tom",
+  "categories": ["Developer Tools"],
+  "license": "MIT",
+  "commands": [
+    {
+      "name": "search-history",
+      "title": "Search Claude History",
+      "description": "Search past Claude Code conversations and resume one in a Warp tab",
+      "mode": "view"
+    }
+  ],
+  "dependencies": {
+    "@raycast/api": "^2.16.1",
+    "@raycast/utils": "^2.3.3"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "@types/react": "^19.0.0",
+    "typescript": "^5.8.0"
+  },
+  "scripts": {
+    "build": "ray build",
+    "dev": "ray develop",
+    "test": "node --test src/resume.test.ts"
+  }
+}
