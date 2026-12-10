@@ -166,6 +166,9 @@ def test_recent_and_since_go_by_the_last_turn(seeded_db):
     assert [r["session_id"] for r in recent(db_path=db_path)] == ["s-long", "s3", "s1", "s2"]
     assert [r["session_id"] for r in recent(db_path=db_path, since=4000)] == ["s-long"]
     assert {r["session_id"] for r in search("fixed", db_path=db_path, since=4000, rerank=False)} == {"s-long"}
+    # `until` bounds the start, as in search(): since + until select what overlaps the range.
+    assert {r["session_id"] for r in recent(db_path=db_path, until=1500)} == {"s-long", "s2"}
+    assert [r["session_id"] for r in recent(db_path=db_path, since=4000, until=400)] == []
 
 
 def test_stats_lists_project_paths_newest_last_turn_first(seeded_db):

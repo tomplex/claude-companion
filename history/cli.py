@@ -80,14 +80,7 @@ def _cmd_backfill(argv: list[str]) -> int:
     from .backfill import backfill, find_jsonl_files
 
     projects = Path(args.projects_dir) if args.projects_dir else None
-    since_ts = None
-    if args.since:
-        try:
-            since_ts = int(args.since)
-        except ValueError:
-            from datetime import datetime
-
-            since_ts = int(datetime.fromisoformat(args.since).timestamp())
+    since_ts = _ts(args.since) if args.since else None
     if args.dry_run:
         paths = find_jsonl_files(projects) if projects is not None else find_jsonl_files()
         print(f"would scan {len(paths)} jsonl files")
@@ -118,25 +111,32 @@ def _cmd_backfill(argv: list[str]) -> int:
 
 def _cmd_search(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(prog="history search")
-    parser.add_argument("query", nargs="+")
+    parser.add_argument("query", nargs="*", help="no words: list sessions, newest first")
     parser.add_argument("--rerank", action="store_true")
     parser.add_argument("--limit", type=int, default=10)
     parser.add_argument("--project", default=None)
     parser.add_argument("--branch", default=None)
+    parser.add_argument("--since", type=_ts, default=None, help="YYYY-MM-DD or unix ts: last turn at or after")
+    parser.add_argument("--until", type=_ts, default=None, help="YYYY-MM-DD or unix ts: started at or before")
     parser.add_argument("--db-path", default=None)
     parser.add_argument("--include-trivial", action="store_true")
     args = parser.parse_args(argv)
-    from .search import search
+    from .search import recent, search
 
-    results = search(
-        " ".join(args.query),
-        db_path=args.db_path,
-        project=args.project,
-        branch=args.branch,
-        include_trivial=args.include_trivial,
-        rerank=args.rerank,
-        limit=args.limit,
-    )
+    common: dict[str, Any] = {
+        "db_path": args.db_path,
+        "project": args.project,
+        "since": args.since,
+        "until": args.until,
+        "include_trivial": args.include_trivial,
+        "limit": args.limit,
+    }
+    if args.query:
+        results = search(" ".join(args.query), branch=args.branch, rerank=args.rerank, **common)
+    elif args.branch or args.rerank:
+        parser.error("--branch and --rerank need search words")
+    else:
+        results = recent(**common)
     for r in results:
         when = _fmt_ts(r["started_at"])
         print(
@@ -319,6 +319,16 @@ def _fmt_ts(ts: int) -> str:
     from datetime import datetime
 
     return datetime.fromtimestamp(ts).strftime("%Y-%m-%d %H:%M")
+
+
+def _ts(value: str) -> int:
+    """A unix timestamp, or a YYYY-MM-DD date read as local midnight."""
+    try:
+        return int(value)
+    except ValueError:
+        from datetime import datetime
+
+        return int(datetime.fromisoformat(value).timestamp())
 
 
 _VERBS = {

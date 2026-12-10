@@ -162,3 +162,28 @@ def test_cli_loads_the_key_file_named_by_env(tmp_path, monkeypatch):
     monkeypatch.delenv("CLAUDE_HISTORY_TEST_MARKER")
     main([])
     assert os.environ["CLAUDE_HISTORY_TEST_MARKER"] == "from-file"
+
+
+def test_cli_search_without_words_lists_sessions_in_a_date_range(tmp_path, fixture_dir, capsys):
+    import os
+
+    cwd_dir = tmp_path / "projects" / "-Users-tom-dev-foo"
+    cwd_dir.mkdir(parents=True)
+    shutil.copy(fixture_dir / "normal_session.jsonl", cwd_dir / "n1.jsonl")
+    os.utime(cwd_dir / "n1.jsonl", (1700000000, 1700000000))
+    db_path = tmp_path / "h.db"
+    with patch("history.indexer.get_anthropic_client", return_value=_fake_anthropic()):
+        main(["backfill", "--projects-dir", str(tmp_path / "projects"), "--db-path", str(db_path), "--workers", "1"])
+    capsys.readouterr()  # discard backfill output
+
+    def listed(*args):
+        assert main(["search", "--db-path", str(db_path), *args]) == 0
+        return capsys.readouterr().out
+
+    assert "normal-001" in listed("--since", "2000-01-01")
+    assert "normal-001" in listed("--since", "2000-01-01", "--until", "2100-01-01")
+    assert listed("--until", "2000-01-01") == ""
+    assert listed("--since", "2100-01-01") == ""
+    # The same bounds narrow a search with words.
+    assert "normal-001" in listed("investigate", "--since", "2000-01-01")
+    assert listed("investigate", "--since", "2100-01-01") == ""

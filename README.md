@@ -26,7 +26,7 @@ API billing. Without it sessions are still indexed on their mechanical fields
 |---|---|
 | `backfill` | One-shot index of `~/.claude/projects/`. Idempotent. |
 | `hook` | SessionEnd hook entry point. Reads JSON from stdin. |
-| `search <q>` | FTS5 search. `--rerank` adds Haiku re-rank (~1s, ~$0.001). |
+| `search [<q>]` | FTS5 search. `--rerank` adds Haiku re-rank (~1s, ~$0.001). `--since` / `--until` (YYYY-MM-DD) keep the sessions that overlap the range; with no words, lists them newest first. |
 | `show <session id>` | One session as JSON: its row and the last 30 compacted messages (`--offset`, `--limit`). |
 | `stats` | Row counts, summarization coverage, model. |
 | `clean` | Remove rows whose JSONL has been deleted from disk. |

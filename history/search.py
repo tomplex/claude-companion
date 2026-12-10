@@ -210,6 +210,7 @@ def recent(
     db_path: Path | str | None = None,
     project: str | None = None,
     since: int | None = None,
+    until: int | None = None,
     include_trivial: bool = False,
     limit: int = 50,
 ) -> list[dict]:
@@ -225,6 +226,9 @@ def recent(
         if since is not None:
             sql += " AND ended_at >= :since"
             params["since"] = since
+        if until is not None:
+            sql += " AND started_at <= :until"
+            params["until"] = until
         if not include_trivial:
             sql += " AND summary_model IS NOT NULL"
         sql += " ORDER BY ended_at DESC LIMIT :limit"

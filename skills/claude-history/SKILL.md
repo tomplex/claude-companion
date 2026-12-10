@@ -9,6 +9,8 @@ The index covers every Claude Code session on this machine, in every project.
    One line per session, tab-separated: start time, session id, project path, summary.
    Search by concept ("tauri dev crash"). The index holds what Tom and Claude *said*, the files touched and the commands run; text that only ever appeared in tool output, such as an exact error string, is absent.
    A weak result set: rephrase once with different words, then add `--rerank` (one Haiku call) to reorder by meaning.
+   By date: `--since <YYYY-MM-DD> --until <YYYY-MM-DD>` keeps the sessions with a turn in that range; with no words it lists them, newest first. The time shown is the session's start, which can precede the range.
+   A session still running is absent: the index is written when a session ends.
 2. **Read** — `claude-history show <session id>` prints the session as JSON: summary, files touched, and the last 30 messages, where the resolution usually is.
    `total_messages` says how long it is; page backwards with `--offset <n> --limit <n>` (offset counts from the start, negative from the end).
    Tool results are stripped from the messages. For one in full, read `jsonl_path` from the output.
