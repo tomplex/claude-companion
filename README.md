@@ -1,19 +1,24 @@
-# history
+# claude-history
 
 A searchable index over every Claude Code conversation transcript in
-`~/.claude/projects/`. Standalone Python package; periscope mounts a web
-UI over it in a separate phase.
+`~/.claude/projects/`: SQLite + FTS5, with a Haiku summary per session.
 
-## Quick start
+## Install
 
 ```sh
-# from the periscope repo root
-uv sync --dev                               # one-time
-export ANTHROPIC_API_KEY=...                # optional; falls back to mechanical
-python -m history backfill --workers 5      # one-shot index, ~13 min, ~$4-6
-python -m history search "the timezone bug"
-python -m history stats
+uv tool install git+https://github.com/tomplex/claude-history   # or: uv tool install <checkout>
+claude-history backfill --workers 5      # one-shot index
+claude-history search "the timezone bug"
 ```
+
+The install is a snapshot: after changing a checkout, `uv tool install --reinstall <checkout>`.
+
+Summaries need an Anthropic API key in `~/.claude/history.env`
+(`ANTHROPIC_API_KEY=...`; another file with `$CLAUDE_HISTORY_ENV`). The key
+stays out of the shell on purpose: exported, it switches Claude Code itself to
+API billing. Without it sessions are still indexed on their mechanical fields
+(FTS over the messages, project, branch) with `summary=NULL`;
+`claude-history resummarize --missing` fills those in once a key is set.
 
 ## Verbs
 
@@ -22,31 +27,38 @@ python -m history stats
 | `backfill` | One-shot index of `~/.claude/projects/`. Idempotent. |
 | `hook` | SessionEnd hook entry point. Reads JSON from stdin. |
 | `search <q>` | FTS5 search. `--rerank` adds Haiku re-rank (~1s, ~$0.001). |
+| `show <session id>` | One session as JSON: its row and the last 30 compacted messages (`--offset`, `--limit`). |
 | `stats` | Row counts, summarization coverage, model. |
 | `clean` | Remove rows whose JSONL has been deleted from disk. |
 | `reindex --all` | Re-extract every row (reuses summary via hash, free). |
 | `resummarize --missing\|--all` | Re-run Haiku for missing rows, or force a full re-summarize. |
 
-## Hook installation
+## Hook
 
-`bin/periscope install-hook` registers the `SessionEnd` hook
-(`cd <repo> && uv run python -m history hook`) in every account's
-`settings.json` alongside the pane-session hooks; `bin/periscope install`
-runs it. The hook reads a JSON event from stdin with a `transcript_path`
-field. Errors are swallowed — the hook never blocks Claude Code shutdown.
+A `SessionEnd` hook in each account's `settings.json` keeps the index current:
 
-Summaries need `ANTHROPIC_API_KEY` in the repo's `.env` (the hook
-`load_dotenv`s it, same as `server.py`). Without it the hook still indexes
-the mechanical fields (FTS over first/last messages, project, branch) with
-`summary=NULL`; `python -m history resummarize --missing` fills those in
-once a key is set.
+```json
+{ "type": "command", "command": "~/.local/bin/claude-history hook", "timeout": 120 }
+```
+
+It reads a JSON event from stdin with a `transcript_path` field. Errors are
+swallowed — the hook never blocks Claude Code shutdown.
+
+## Skill
+
+`skills/claude-history/` teaches Claude to search and read the index. Link it
+into an account: `ln -s <checkout>/skills/claude-history ~/.claude/skills/`.
 
 ## Storage
 
 - DB: `~/.claude/history.db` (override with `$CLAUDE_HISTORY_DB`).
-- Source-of-truth = JSONL files in `~/.claude/projects/`. The DB is a
-  derived index, rebuildable at any time with `backfill`.
+- Archive: each indexed JSONL is copied to `~/.claude/projects-archive`
+  (`$CLAUDE_HISTORY_ARCHIVE_DIR`), so a session outlives Claude Code's rotation
+  of `projects/`. Nothing here deletes from it.
+- The DB is a derived index, rebuildable at any time with `backfill`.
 
-## Design
+## Development
 
-See `/Users/tom/dev/periscope/docs/superpowers/specs/2026-05-13-claude-history-search-design.md`.
+```sh
+uv sync && uv run pytest -q
+```
