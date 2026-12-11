@@ -1,13 +1,20 @@
-# claude-history-raycast
+# Raycast extension
 
-Two Raycast commands for Claude Code sessions in Warp.
+Four Raycast commands for Claude Code sessions in Warp.
 
 **Search Claude History** finds a past conversation and gets you back into it.
-It searches the [claude-history](https://github.com/tomplex/claude-history)
-index as you type, previews the selected session and resumes it in a new Warp tab.
+It searches the claude-history index (the rest of this repo) as you type,
+previews the selected session and resumes it in a new Warp tab.
 
 **Switch Claude Session** lists the sessions running right now and jumps to
-one's tab.
+one's tab, lists the ones that ended in the last day, and moves a session to
+another account.
+
+**Start Claude** opens a new session in a project's Warp tab, with a first
+prompt, on the account `claude-history route` picks.
+
+**Claude Sessions Menu Bar** shows how many sessions need you, with the
+sessions, the recently ended ones and each account's usage in its menu.
 
 ## Switch Claude Session
 
@@ -16,10 +23,33 @@ the ones that finished their turn and are waiting on you, and the ones still
 working. It refreshes every couple of seconds while it's open. Enter switches
 Warp to that session's tab.
 
-It needs no setup and doesn't use claude-history. Claude keeps a small status
-file per running session, and Warp gives each session's process a link that
-focuses its tab - the command just reads both. A session running somewhere
-other than Warp (tmux, another terminal) is listed but can't be switched to.
+Claude keeps a small status file per running session, and Warp gives each
+session's process a link that focuses its tab - the command just reads both.
+A session running somewhere other than Warp (tmux, another terminal) is listed
+but can't be switched to.
+
+**Recently ended** lists sessions whose process exited in the last day, newest
+first, so after Warp quits or crashes the lost sessions are at the top. Resume
+one, or Resume All. A session is only known once the list or the menu bar has
+seen it running; the menu bar looks every minute.
+
+**Move to <account>** (any session not mid-turn) stops Claude, copies the
+transcript into the other account's folder and resumes it there in a new tab.
+The old tab is left at a shell prompt.
+
+## Start Claude
+
+Project (every git checkout directly under `~/dev`), an optional first prompt,
+and account, model and effort. Account and model default to Auto: the account
+whose weekly limit resets soonest, Fable before Opus, skipping anything at its
+limit (`claude-history route`, which reads each account's usage). Each field
+remembers its last value.
+
+## Claude Sessions Menu Bar
+
+The number of sessions waiting on you, refreshed every minute. Its menu lists
+the running sessions (click to switch tabs), the recently ended ones (click to
+resume) and each account's usage, plus Start Claude and the full session list.
 
 ## Search Claude History
 
@@ -47,18 +77,19 @@ the repo the worktree belonged to, or the nearest parent that still exists.
 
 ## Requirements
 
-- [claude-history](https://github.com/tomplex/claude-history), with its
-  SessionEnd hook indexing sessions. The extension looks for the command at
+- `claude-history` installed from this repo, with its SessionEnd hook
+  indexing sessions. The extension looks for the command at
   `~/.local/bin/claude-history` - there's a preference if yours is elsewhere.
 - [Warp](https://www.warp.dev) for the one-key resume and the transcript view.
   Without it, copying the resume command still works.
 
-Two preferences, both optional:
+Three preferences, all optional:
 
 | Preference | Default | |
 |---|---|---|
 | claude-history Command | `~/.local/bin/claude-history` | Raycast doesn't load your shell profile, so it needs the path. |
 | Warp Build | Automatic | Warp, or a self-built WarpOss. Automatic picks WarpOss when it's installed. |
+| Projects Folder | `~/dev` | Start Claude offers each git checkout directly under it. |
 
 ### More than one account
 
@@ -74,8 +105,7 @@ copied into the target account's before resuming.
 ## Install
 
 ```sh
-git clone https://github.com/tomplex/claude-history-raycast
-cd claude-history-raycast
+cd raycast
 npm install
 npm run dev    # registers the extension with Raycast - ctrl-c once it shows up
 ```

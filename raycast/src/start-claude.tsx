@@ -18,8 +18,8 @@ const MODELS = ["fable", "opus", "opus[1m]", "sonnet", "haiku"];
 const EFFORTS = ["low", "medium", "high", "xhigh", "max"];
 
 async function start(values: Values) {
-  // "auto" leaves the choice to periscope's policy: the account whose week resets soonest, Fable before Opus.
-  // Without periscope, a hand-picked account and model still start; Auto falls back to the default account.
+  // "auto" leaves the choice to the launch policy: the account whose week resets soonest, Fable before Opus.
+  // If routing fails, a hand-picked account and model still start; Auto falls back to the default account.
   const picked = await route([
     ...(values.account !== "auto" ? ["--account", values.account] : []),
     ...(values.model !== "auto" ? ["--model", values.model] : []),
@@ -29,7 +29,7 @@ async function start(values: Values) {
     config_dir: ACCOUNTS.find((a) => a.id === values.account)?.dir ?? "",
     model: values.model !== "auto" ? values.model : null,
     effort: values.effort,
-    reason: "periscope routing unavailable",
+    reason: "routing unavailable",
   }));
   const account = accountOf(picked.config_dir || undefined);
   const command = [

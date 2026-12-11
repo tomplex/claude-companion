@@ -12,7 +12,7 @@ const meters = (all: Record<string, Meter>) =>
     .join(" · ");
 
 async function load() {
-  // Usage failing (no periscope checkout, no network) still leaves the sessions.
+  // Usage failing (no network, no token) still leaves the sessions.
   const [now, picked] = await Promise.all([snapshot(), route().catch(() => undefined)]);
   return { ...now, usage: picked?.usage ?? {} };
 }

@@ -25,7 +25,7 @@
     {
       "name": "start-claude",
       "title": "Start Claude",
-      "description": "Start Claude in a project's Warp tab, with a first prompt, on the account periscope's policy picks",
+      "description": "Start Claude in a project's Warp tab, with a first prompt, on the account the launch policy picks",
       "mode": "view"
     },
     {
@@ -66,14 +66,6 @@
           "value": "oss"
         }
       ]
-    },
-    {
-      "name": "periscopePath",
-      "title": "Periscope Checkout",
-      "description": "Where periscope is checked out; its routing and usage code picks an account.",
-      "type": "textfield",
-      "required": false,
-      "default": "~/dev/periscope"
     },
     {
       "name": "projectsPath",

@@ -17,7 +17,7 @@ const TAB_CONFIG = join(HOME, WARP.config, "tab_configs/claude-history-resume.to
 
 // The default login keeps its config in ~/.claude.json. Any other has a ~/.claude-* directory of its own
 // and is chosen with CLAUDE_CONFIG_DIR. Each config names its account; a transcript names its owner.
-// `id` is periscope's account id: `default`, or the directory's suffix.
+// `id` is the account id `claude-history route` uses: `default`, or the directory's suffix.
 export const ACCOUNTS = [
   { id: "default", dir: join(HOME, ".claude"), config: join(HOME, ".claude.json"), env: "" },
   ...readdirSync(HOME)

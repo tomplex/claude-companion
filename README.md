@@ -1,12 +1,19 @@
-# claude-history
+# claude-companion
 
-A searchable index over every Claude Code conversation transcript in
-`~/.claude/projects/`: SQLite + FTS5, with a Haiku summary per session.
+Tooling that runs beside Claude Code sessions in Warp:
+
+- **`claude-history`**, a searchable index over every Claude Code conversation
+  transcript in `~/.claude/projects/`: SQLite + FTS5, with a Haiku summary per
+  session. Also `claude-history route`, which picks the account and model a new
+  session starts on from each account's plan usage.
+- **[`raycast/`](raycast/README.md)**, a Raycast extension: switch to a running
+  session, resume one that ended, start one with a prompt, search history, and
+  a menu-bar count of sessions waiting on you.
 
 ## Install
 
 ```sh
-uv tool install git+https://github.com/tomplex/claude-history   # or: uv tool install <checkout>
+uv tool install git+https://github.com/tomplex/claude-companion   # or: uv tool install <checkout>
 claude-history backfill --workers 5      # one-shot index
 claude-history search "the timezone bug"
 ```

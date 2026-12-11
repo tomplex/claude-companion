@@ -101,9 +101,8 @@ export type Route = {
   usage: Record<string, { meters: Record<string, Meter> }>;
 };
 
-// periscope's launch policy, run from its checkout without the server (`python -m periscope.route`).
+// The launch policy: `claude-history route` (history/route.py in this repo).
 export async function route(args: string[] = []): Promise<Route> {
-  const dir = preferences.periscopePath.replace(/^~/, HOME);
-  const { stdout } = await exec(join(dir, ".venv/bin/python"), ["-m", "periscope.route", ...args], { cwd: dir });
+  const { stdout } = await exec(preferences.historyPath.replace(/^~/, HOME), ["route", ...args]);
   return JSON.parse(stdout);
 }
