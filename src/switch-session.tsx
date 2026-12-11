@@ -1,61 +1,27 @@
-import { Action, ActionPanel, Color, Icon, List, closeMainWindow, open } from "@raycast/api";
+import { Action, ActionPanel, Color, Icon, List, closeMainWindow, open, showHUD } from "@raycast/api";
 import { showFailureToast, usePromise } from "@raycast/utils";
-import { execFile } from "node:child_process";
-import { existsSync, readFileSync, readdirSync } from "node:fs";
-import { homedir } from "node:os";
-import { basename, join } from "node:path";
-import { promisify } from "node:util";
+import { basename } from "node:path";
 import { useEffect } from "react";
-import { SECTIONS, configDirIn, focusUrlIn, sectionOf, type LiveSession } from "./sessions";
+import { move, resume, snapshot } from "./live";
+import { SECTIONS, sectionOf } from "./sessions";
+import { ACCOUNTS, accountOf, tilde } from "./warp";
 
-type Row = LiveSession & { focusUrl?: string; account?: string };
-
-const HOME = homedir();
-const exec = promisify(execFile);
 const COLORS = { "Needs you": Color.Orange, "Your turn": Color.Green, Working: Color.Blue };
 
-async function liveSessions(): Promise<Row[]> {
-  // Each account's config directory has a sessions folder; accounts that share one list a session twice.
-  const dirs = readdirSync(HOME)
-    .filter((name) => name === ".claude" || name.startsWith(".claude-"))
-    .map((name) => join(HOME, name, "sessions"))
-    .filter((dir) => existsSync(dir));
-  const sessions = new Map<number, LiveSession>();
-  for (const dir of dirs) {
-    for (const file of readdirSync(dir).filter((name) => name.endsWith(".json"))) {
-      const session: LiveSession = JSON.parse(readFileSync(join(dir, file), "utf8"));
-      if (session.kind === "interactive") sessions.set(session.pid, session);
-    }
-  }
-  const rows = await Promise.all(
-    [...sessions.values()].map(async (session): Promise<Row | undefined> => {
-      // A file can outlive its process, and the pid can be reused: only a running claude counts.
-      const ps = await exec("/bin/ps", ["eww", "-o", "command=", "-p", String(session.pid)]).then(
-        (result) => result.stdout,
-        () => "",
-      );
-      if (!/^\S*claude\b/.test(ps)) return undefined;
-      const configDir = configDirIn(ps);
-      return { ...session, focusUrl: focusUrlIn(ps), account: configDir && basename(configDir) };
-    }),
-  );
-  return rows
-    .filter((row) => row !== undefined)
-    .sort((a, b) => (b.statusUpdatedAt ?? 0) - (a.statusUpdatedAt ?? 0));
-}
-
 export default function Command() {
-  const { data: rows, revalidate } = usePromise(liveSessions);
+  const { data, revalidate } = usePromise(snapshot);
   useEffect(() => {
     const timer = setInterval(revalidate, 2000);
     return () => clearInterval(timer);
   }, []);
+  const live = data?.live ?? [];
+  const ended = data?.ended ?? [];
 
   return (
-    <List isLoading={rows === undefined} searchBarPlaceholder="Switch to a running Claude session">
+    <List isLoading={data === undefined} searchBarPlaceholder="Switch to a running Claude session">
       {SECTIONS.map((section) => (
         <List.Section key={section} title={section}>
-          {(rows ?? [])
+          {live
             .filter((row) => sectionOf(row.status) === section)
             .map((row) => (
               <List.Item
@@ -63,10 +29,10 @@ export default function Command() {
                 id={String(row.pid)}
                 icon={{ source: Icon.CircleFilled, tintColor: COLORS[section] }}
                 title={row.name ?? basename(row.cwd)}
-                subtitle={row.cwd.replace(HOME, "~")}
+                subtitle={tilde(row.cwd)}
                 accessories={[
                   ...(row.waitingFor ? [{ text: row.waitingFor }] : []),
-                  ...(row.account ? [{ tag: row.account }] : []),
+                  ...(ACCOUNTS.length > 1 ? [{ tag: accountOf(row.configDir).label }] : []),
                   ...(row.focusUrl ? [] : [{ tag: "not in Warp" }]),
                   ...(row.status && row.status !== "idle" ? [{ tag: row.status }] : []),
                   ...(row.statusUpdatedAt ? [{ date: new Date(row.statusUpdatedAt) }] : []),
@@ -84,6 +50,20 @@ export default function Command() {
                         }
                       />
                     ) : null}
+                    {/* A busy session would lose the turn it is in the middle of. */}
+                    {row.status !== "busy" &&
+                      ACCOUNTS.filter((a) => a !== accountOf(row.configDir)).map((to) => (
+                        <Action
+                          key={to.id}
+                          title={`Move to ${to.label}`}
+                          icon={Icon.ArrowRight}
+                          onAction={() =>
+                            move(row, to)
+                              .then(() => showHUD(`Moved to ${to.label}; its old tab is now a shell`))
+                              .catch(showFailureToast)
+                          }
+                        />
+                      ))}
                     <Action.CopyToClipboard title="Copy Session ID" content={row.sessionId} />
                   </ActionPanel>
                 }
@@ -91,6 +71,41 @@ export default function Command() {
             ))}
         </List.Section>
       ))}
+      <List.Section title="Recently ended">
+        {ended.map((s) => (
+          <List.Item
+            key={`${s.pid}-${s.sessionId}`}
+            icon={{ source: Icon.Circle, tintColor: Color.SecondaryText }}
+            title={s.name ?? basename(s.cwd)}
+            subtitle={tilde(s.cwd)}
+            accessories={[
+              ...(ACCOUNTS.length > 1 ? [{ tag: accountOf(s.configDir).label }] : []),
+              { date: new Date(s.lastSeen) },
+            ]}
+            actions={
+              <ActionPanel>
+                <Action
+                  title="Resume in Warp"
+                  icon={Icon.Terminal}
+                  onAction={() => resume(s).catch(showFailureToast)}
+                />
+                <Action
+                  title={`Resume All ${ended.length}`}
+                  icon={Icon.Repeat}
+                  onAction={async () => {
+                    // Warp reads the tab config when the link opens, so each tab gets the file before it is rewritten.
+                    for (const e of ended) {
+                      await resume(e);
+                      await new Promise((r) => setTimeout(r, 1500));
+                    }
+                  }}
+                />
+                <Action.CopyToClipboard title="Copy Session ID" content={s.sessionId} />
+              </ActionPanel>
+            }
+          />
+        ))}
+      </List.Section>
     </List>
   );
 }
