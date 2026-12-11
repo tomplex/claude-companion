@@ -11,6 +11,7 @@ import {
   readFileSync,
   readSync,
   readdirSync,
+  statSync,
   writeFileSync,
 } from "node:fs";
 import { homedir, tmpdir } from "node:os";
@@ -30,7 +31,7 @@ import {
   type Session,
 } from "./resume";
 
-type TitledRow = Row & { title: string };
+type TitledRow = Row & { title: string; closed: number };
 type LoadedSession = Session & { title?: string; account?: string };
 
 const HOME = homedir();
@@ -48,11 +49,16 @@ const ACCOUNTS = [
   uuid: JSON.parse(readFileSync(account.config, "utf8")).oauthAccount?.accountUuid as string | undefined,
 }));
 // `search` prints no transcript path, and a transcript's folder is not always named after the index's directory.
-const transcripts = new Map(
-  (readdirSync(ARCHIVE, { recursive: true }) as string[])
-    .filter((path) => path.endsWith(".jsonl"))
-    .map((path) => [basename(path, ".jsonl"), join(ARCHIVE, path)]),
-);
+// Claude writes to a transcript as it exits and the archive copy keeps that time, so it is when the session closed.
+const transcripts = new Map<string, { path: string; closed: number }>();
+for (const relative of readdirSync(ARCHIVE, { recursive: true }) as string[]) {
+  if (!relative.endsWith(".jsonl")) continue;
+  const path = join(ARCHIVE, relative);
+  const closed = statSync(path).mtimeMs;
+  const id = basename(relative, ".jsonl");
+  // A session resumed from another directory has a copy in each folder; the newer one is current.
+  if (closed > (transcripts.get(id)?.closed ?? 0)) transcripts.set(id, { path, closed });
+}
 
 const exec = promisify(execFile);
 const history = async (...args: string[]) => (await exec(HISTORY, args, { maxBuffer: 256 * 1024 * 1024 })).stdout;
@@ -95,9 +101,16 @@ const search = async (text: string, project: string, limit: string) =>
     ),
   );
 
+// With nothing typed the list is by when each session closed, not the index's last-turn order,
+// so the sessions a dying terminal took down are the top rows. A typed search keeps relevance order.
 async function titledSearch(text: string, project: string): Promise<TitledRow[]> {
-  return (await search(text, project, "50")).map((row) => {
-    const path = transcripts.get(row.id);
+  const rows = (await search(text, project, text.trim() ? "50" : "300")).map((row) => ({
+    ...row,
+    closed: transcripts.get(row.id)?.closed ?? Date.parse(row.when.replace(" ", "T")),
+  }));
+  if (!text.trim()) rows.sort((a, b) => b.closed - a.closed);
+  return rows.slice(0, 50).map((row) => {
+    const path = transcripts.get(row.id)?.path;
     return { ...row, title: (path && lastField(tail(path), "ai-title", "aiTitle")) || row.summary };
   });
 }
@@ -208,7 +221,7 @@ export default function Command() {
           key={row.id}
           id={row.id}
           title={row.title}
-          accessories={[{ date: new Date(row.when.replace(" ", "T")) }]}
+          accessories={[{ date: new Date(row.closed) }]}
           detail={<SessionDetail row={row} session={session?.session_id === row.id ? session : undefined} />}
           actions={
             <ActionPanel>
