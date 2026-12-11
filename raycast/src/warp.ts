@@ -30,7 +30,8 @@ export const ACCOUNTS = [
     })),
 ].map((account) => ({
   ...account,
-  label: tilde(account.dir),
+  // A for the default login, else the directory's suffix: ~/.claude-b is B.
+  label: account.id === "default" ? "A" : account.id.toUpperCase(),
   uuid: JSON.parse(readFileSync(account.config, "utf8")).oauthAccount?.accountUuid as string | undefined,
 }));
 export type Account = (typeof ACCOUNTS)[number];
