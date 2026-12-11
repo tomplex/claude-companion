@@ -50,6 +50,12 @@ A `SessionEnd` hook in each account's `settings.json` keeps the index current:
 It reads a JSON event from stdin with a `transcript_path` field. Errors are
 swallowed — the hook never blocks Claude Code shutdown.
 
+The hook only fires when a session ends cleanly; a killed tab or a crash
+leaves its transcript unindexed, and Claude Code deletes transcripts after
+about 30 days. Run `claude-history backfill` daily to catch those (it is
+idempotent). On macOS, a LaunchAgent with `ProgramArguments`
+`[~/.local/bin/claude-history, backfill]` and a `StartCalendarInterval`.
+
 ## Skill
 
 `skills/claude-history/` teaches Claude to search and read the index. Link it
