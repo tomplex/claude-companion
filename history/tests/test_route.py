@@ -165,3 +165,28 @@ def test_routes_to_earliest_weekly_reset_unless_an_account_is_named(tmp_path):
     assert route.route([], home, NOW, **kw)["account"] == "b"
     named = route.route(["--account", "default", "--effort", "high"], home, NOW, **kw)
     assert (named["account"], named["config_dir"], named["effort"]) == ("default", "", "high")
+
+
+def test_a_meter_past_its_reset_reads_as_zero_so_a_stale_wall_does_not_lock_an_account_out(tmp_path):
+    walled = _usage(5, week_pct=100, week_resets=NOW + 60)
+    cache = tmp_path / "cache.json"
+    route.plan_usage({"b": "/b"}, NOW, cache=cache, fetch=lambda _: walled)
+    later = route.plan_usage({"b": "/b"}, NOW + 3600, cache=cache, fetch=lambda _: None)  # token expired
+    assert later["b"]["meters"]["week_all"]["percent"] == 0
+
+
+def test_a_failed_fetch_degrades_only_that_account(tmp_path):
+    got = route.plan_usage({"default": "", "b": "/b"}, NOW, cache=tmp_path / "c.json", fetch={"": _usage(5)}.get)
+    assert list(got) == ["default"]
+
+
+def test_parse_plan_usage_warns_once_on_live_unknown_meter(caplog):
+    import logging
+
+    route._warned_unknown.clear()
+    sample = {"five_hour": {"utilization": 10.0}, "seven_day_omelette": {"utilization": 12.0}, "cinder_cove": None}
+    with caplog.at_level(logging.WARNING):
+        parse_plan_usage(sample)
+        parse_plan_usage(sample)
+    assert [r.getMessage() for r in caplog.records if "unmapped meter" in r.getMessage()][0].count("omelette") == 1
+    assert len([r for r in caplog.records if "unmapped meter" in r.getMessage()]) == 1

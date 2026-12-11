@@ -181,3 +181,10 @@ def test_reason_names_the_account_and_the_model():
     assert (launch.account, launch.model) == ("b", "fable")
     assert launch.reason.startswith("b · week resets ")
     assert launch.reason.endswith(" · fable")
+
+
+def test_a_named_account_with_fable_walled_gets_opus_on_that_account():
+    assert pick(account_arg="default", usage={"default": acct(resets=SUN, week_fable=100), "b": acct(resets=WED)}) == (
+        "default",
+        "opus[1m]",
+    )

@@ -177,22 +177,33 @@ def plan_usage(accts: dict[str, str], now: float, cache: Path = CACHE, fetch=fet
         tmp = cache.with_suffix(f".{os.getpid()}.tmp")
         tmp.write_text(json.dumps(entries))
         os.replace(tmp, cache)
-    return {aid: e["usage"] for aid, e in entries.items() if aid in accts and e.get("usage")}
+    return {aid: _reset_passed(e["usage"], now) for aid, e in entries.items() if aid in accts and e.get("usage")}
+
+
+def _reset_passed(usage: AccountUsage, now: float) -> AccountUsage:
+    """A meter whose reset time has passed is at zero, whatever the cache says. Without this, an unused account
+    cached at a wall stays walled for good: its token expires, every refetch fails, and no auto launch ever
+    goes there to refresh it."""
+    meters = {
+        key: m if (m.get("resets_at") or now + 1) > now else {**m, "percent": 0, "utilization": 0.0, "resets_at": None}
+        for key, m in usage.get("meters", {}).items()
+    }
+    return {**usage, "meters": meters}
 
 
 def route(argv: list[str], home: Path, now: float, **usage_kw) -> dict:
+    accts = accounts(home)
     p = argparse.ArgumentParser(prog="claude-history route")
-    p.add_argument("--account")
+    p.add_argument("--account", choices=list(accts))
     p.add_argument("--model")
     p.add_argument("--effort", choices=EFFORTS)
     args = p.parse_args(argv)
-    accts = accounts(home)
     plan = plan_usage(accts, now, **usage_kw)
     launch = launch_policy.choose(
         launch_policy.LaunchInputs(
             accounts=tuple(accts),
             usage=plan,
-            account_arg=args.account if args.account in accts else None,
+            account_arg=args.account,
             model_arg=args.model,
         )
     )
