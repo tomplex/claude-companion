@@ -22,10 +22,13 @@ SUMMARIZE_TOOL = {
             "summary": {
                 "type": "string",
                 "description": (
-                    "One sentence, two at most, under 200 characters, in past tense. Lead "
+                    "One sentence of at most 25 words, in past tense; 200 characters is "
+                    "the hard limit and a longer summary is cut off where it is shown. Lead "
                     "with what was built, fixed or decided, and name the one or two "
-                    "specifics (a file, an error, a decision) that identify this session. "
-                    "Describe the work done, not what the user asked for."
+                    "specifics (an error, a decision, a number) that identify this session. "
+                    "Say what the change does. Never name a file or path that was edited: "
+                    "those are indexed separately. Describe the work done, not what the "
+                    "user asked for."
                 ),
             },
             "tags": {
@@ -75,8 +78,8 @@ SUMMARIZE_TOOL = {
 SUMMARIZE_SYSTEM_PROMPT = (
     "You summarize and classify Claude Code coding sessions for a search "
     "index. Output is consumed by a developer searching their own history "
-    "later. Bias toward concrete specifics (file names, error messages, "
-    "decisions) over generic descriptions. Also classify the session's "
+    "later. Bias toward concrete specifics (error messages, decisions, "
+    "results) over generic descriptions. Also classify the session's "
     "outcome, category, notability, and topics per the tool schema — the "
     "final assistant message is the strongest outcome signal. Always call "
     "save_session_summary."
