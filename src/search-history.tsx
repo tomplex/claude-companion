@@ -35,7 +35,6 @@ import {
   parseRows,
   resumeDir,
   shellQuote,
-  speaker,
   tabConfig,
   transcriptMarkdown,
   type Row,
@@ -110,8 +109,8 @@ function tail(path: string): string {
 
 async function show(id: string, ...args: string[]): Promise<Session> {
   const session = JSON.parse(await history("show", id, ...args));
-  // A compaction marker comes back as a message with no text.
-  const messages = session.messages.filter((message: { text?: string }) => typeof message.text === "string");
+  // A compaction marker comes back with no text, and a turn that only called tools with an empty one.
+  const messages = session.messages.filter((message: { text?: string }) => message.text?.trim());
   return { ...session, messages };
 }
 
@@ -142,7 +141,7 @@ async function titledSearch(text: string, project: string): Promise<TitledRow[]>
 
 async function load(id: string | null): Promise<LoadedSession | undefined> {
   if (!id) return undefined;
-  const session = await show(id, "--offset", "0", "--limit", "6");
+  const session = await show(id, "--limit", "1");
   const end = tail(session.jsonl_path);
   return { ...session, title: lastField(end, "ai-title", "aiTitle"), account: ownerOf(end)?.label };
 }
@@ -187,11 +186,10 @@ async function readTranscript(id: string) {
 
 function SessionDetail({ row, session }: { row: TitledRow; session?: LoadedSession }) {
   if (!session) return <List.Item.Detail markdown={plain(row.summary)} />;
-  const turns = session.messages.map((message) => `**${speaker(message.role)}:** ${message.text.slice(0, 1500)}`);
   const heading = session.title ? [`### ${session.title}`] : [];
   return (
     <List.Item.Detail
-      markdown={plain([...heading, session.summary ?? "", "---", ...turns].join("\n\n"))}
+      markdown={plain([...heading, session.summary ?? ""].join("\n\n"))}
       metadata={
         <List.Item.Detail.Metadata>
           <List.Item.Detail.Metadata.Label
