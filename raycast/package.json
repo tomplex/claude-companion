@@ -34,6 +34,12 @@
       "description": "How many Claude sessions need you, the ones that just ended, and each account's usage",
       "mode": "menu-bar",
       "interval": "1m"
+    },
+    {
+      "name": "resume-handoff",
+      "title": "Resume Handoff",
+      "description": "Start a Claude session from a handoff in ~/.claude/handoffs, in the folder it names, with the handoff skill's kickoff prompt",
+      "mode": "view"
     }
   ],
   "preferences": [

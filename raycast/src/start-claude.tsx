@@ -17,7 +17,7 @@ const PROJECTS = readdirSync(PROJECTS_DIR)
 const MODELS = ["fable", "opus", "opus[1m]", "sonnet", "haiku"];
 const EFFORTS = ["low", "medium", "high", "xhigh", "max"];
 
-async function start(values: Values) {
+async function start(values: Values, name?: string) {
   // "auto" leaves the choice to the launch policy: the account whose week resets soonest, Fable before Opus.
   // If routing fails, a hand-picked account and model still start; Auto falls back to the default account.
   const picked = await route([
@@ -36,6 +36,7 @@ async function start(values: Values) {
     `${account.env}claude`,
     ...(picked.model ? ["--model", shellQuote(picked.model)] : []),
     ...(picked.effort ? ["--effort", picked.effort] : []),
+    ...(name ? ["--name", shellQuote(name)] : []),
     ...(values.prompt.trim() ? ["--", shellQuote(values.prompt.trim())] : []),
   ].join(" ");
   await openTab(values.project, command);
@@ -43,21 +44,27 @@ async function start(values: Values) {
   await popToRoot();
 }
 
-export default function Command() {
+// Prefilled by Resume Handoff: its folder (a worktree is offered beside the checkouts), kickoff prompt and name.
+export function StartForm({ project, prompt, name }: { project?: string; prompt?: string; name?: string }) {
+  const projects = project && !PROJECTS.includes(project) ? [project, ...PROJECTS] : PROJECTS;
   return (
     <Form
       actions={
         <ActionPanel>
-          <Action.SubmitForm title="Start in Warp" onSubmit={(values: Values) => void start(values).catch(showFailureToast)} />
+          <Action.SubmitForm
+            title="Start in Warp"
+            onSubmit={(values: Values) => void start(values, name).catch(showFailureToast)}
+          />
         </ActionPanel>
       }
     >
-      <Form.Dropdown id="project" title="Project" storeValue>
-        {PROJECTS.map((dir) => (
+      {/* A prefilled project must not be overridden by the last one picked. */}
+      <Form.Dropdown id="project" title="Project" storeValue={!project} defaultValue={project}>
+        {projects.map((dir) => (
           <Form.Dropdown.Item key={dir} value={dir} title={tilde(dir)} />
         ))}
       </Form.Dropdown>
-      <Form.TextArea id="prompt" title="Prompt" placeholder="Optional: the first message" />
+      <Form.TextArea id="prompt" title="Prompt" placeholder="Optional: the first message" defaultValue={prompt} />
       <Form.Dropdown id="account" title="Account" storeValue defaultValue="auto">
         <Form.Dropdown.Item value="auto" title="Auto (soonest weekly reset)" />
         {ACCOUNTS.map((a) => (
@@ -77,4 +84,8 @@ export default function Command() {
       </Form.Dropdown>
     </Form>
   );
+}
+
+export default function Command() {
+  return <StartForm />;
 }
