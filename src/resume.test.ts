@@ -11,7 +11,7 @@ test("parseRows keeps tabs inside the summary", () => {
 });
 
 test("encodeDir matches Claude's folder names", () => {
-  assert.equal(encodeDir("/Users/tom/dev/fdy/.claude/worktrees/a_b"), "-Users-tom-dev-fdy--claude-worktrees-a-b");
+  assert.equal(encodeDir("/Users/me/dev/app/.claude/worktrees/a_b"), "-Users-me-dev-app--claude-worktrees-a-b");
 });
 
 test("cwdsIn lists each directory once and ignores a cut line", () => {
