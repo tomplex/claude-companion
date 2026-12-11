@@ -1,10 +1,27 @@
 # claude-history-raycast
 
-A Raycast command for finding a past Claude Code conversation and getting back
-into it. It searches the [claude-history](https://github.com/tomplex/claude-history)
+Two Raycast commands for Claude Code sessions in Warp.
+
+**Search Claude History** finds a past conversation and gets you back into it.
+It searches the [claude-history](https://github.com/tomplex/claude-history)
 index as you type, previews the selected session and resumes it in a new Warp tab.
 
-## What it does
+**Switch Claude Session** lists the sessions running right now and jumps to
+one's tab.
+
+## Switch Claude Session
+
+Running sessions in three groups: the ones blocked on a permission or a question,
+the ones that finished their turn and are waiting on you, and the ones still
+working. It refreshes every couple of seconds while it's open. Enter switches
+Warp to that session's tab.
+
+It needs no setup and doesn't use claude-history. Claude keeps a small status
+file per running session, and Warp gives each session's process a link that
+focuses its tab - the command just reads both. A session running somewhere
+other than Warp (tmux, another terminal) is listed but can't be switched to.
+
+## Search Claude History
 
 - **Search.** Type to search every indexed conversation. With nothing typed,
   sessions are listed by when they were closed - so after Warp dies or the

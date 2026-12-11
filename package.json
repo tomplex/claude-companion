@@ -13,6 +13,12 @@
       "title": "Search Claude History",
       "description": "Search past Claude Code conversations and resume one in a Warp tab",
       "mode": "view"
+    },
+    {
+      "name": "switch-session",
+      "title": "Switch Claude Session",
+      "description": "Jump to a running Claude Code session's Warp tab, the ones waiting on you first",
+      "mode": "view"
     }
   ],
   "preferences": [
@@ -50,6 +56,6 @@
   "scripts": {
     "build": "ray build",
     "dev": "ray develop",
-    "test": "node --test src/resume.test.ts"
+    "test": "node --test src/*.test.ts"
   }
 }
