@@ -3,7 +3,7 @@ import { execFile } from "node:child_process";
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { promisify } from "node:util";
-import { encodeDir } from "./resume";
+import { encodeDir, resumeDir } from "./resume";
 import { configDirIn, ended, focusUrlIn, remember, type LiveSession, type Seen } from "./sessions";
 import { ACCOUNTS, HOME, accountOf, openTab, preferences, type Account } from "./warp";
 
@@ -45,7 +45,23 @@ export async function snapshot(): Promise<{ live: Row[]; ended: Seen[] }> {
   return { live, ended: ended(seen, new Set(live.map((row) => row.pid))) };
 }
 
-export const resume = (s: Seen) => openTab(s.cwd, `${accountOf(s.configDir).env}claude --resume ${s.sessionId}`);
+// `--resume` looks under its own account and directory, so the transcript is copied to wherever it will run:
+// the other account after a move, or a parent folder once the session's worktree has been removed.
+function fileTranscript(sessionId: string, cwd: string, fromDir: string, to: Account, dir: string) {
+  const from = join(fromDir, "projects", encodeDir(cwd), `${sessionId}.jsonl`);
+  const into = join(to.dir, "projects", encodeDir(dir), `${sessionId}.jsonl`);
+  if (from !== into && existsSync(from)) {
+    mkdirSync(dirname(into), { recursive: true });
+    copyFileSync(from, into);
+  }
+}
+
+export async function resume(s: Seen) {
+  const account = accountOf(s.configDir);
+  const dir = resumeDir(encodeDir(s.cwd), s.cwd, [], existsSync);
+  fileTranscript(s.sessionId, s.cwd, account.dir, account, dir);
+  await openTab(dir, `${account.env}claude --resume ${s.sessionId}`);
+}
 
 const alive = (pid: number) => {
   try {
@@ -56,19 +72,22 @@ const alive = (pid: number) => {
   }
 };
 
-// `--resume` reads only its own account's projects folder, so the transcript is copied across first,
-// after the process has exited and written its last turn.
-export async function move(row: Row, to: Account) {
-  process.kill(row.pid, "SIGTERM");
-  for (let i = 0; i < 50 && alive(row.pid); i++) await new Promise((r) => setTimeout(r, 100));
-  if (alive(row.pid)) throw new Error(`Claude (pid ${row.pid}) did not exit`);
-  const file = join("projects", encodeDir(row.cwd), `${row.sessionId}.jsonl`);
-  const from = join(accountOf(row.configDir).dir, file);
-  const into = join(to.dir, file);
-  if (from !== into && existsSync(from)) {
-    mkdirSync(dirname(into), { recursive: true });
-    copyFileSync(from, into);
+// The list's status can be two seconds old; a session that just went busy would lose its turn.
+const statusNow = (pid: number) => {
+  for (const a of ACCOUNTS) {
+    const file = join(a.dir, "sessions", `${pid}.json`);
+    if (existsSync(file)) return (JSON.parse(readFileSync(file, "utf8")) as LiveSession).status;
   }
+};
+
+// Claude may run exit hooks after SIGTERM, so the wait is generous; resuming while it still runs
+// would put two Claudes on one transcript.
+export async function move(row: Row, to: Account) {
+  if (statusNow(row.pid) === "busy") throw new Error("It started working again; move it once it is idle");
+  process.kill(row.pid, "SIGTERM");
+  for (let i = 0; i < 300 && alive(row.pid); i++) await new Promise((r) => setTimeout(r, 100));
+  if (alive(row.pid)) throw new Error(`Claude (pid ${row.pid}) is still exiting; resume it from Recently ended`);
+  fileTranscript(row.sessionId, row.cwd, accountOf(row.configDir).dir, to, row.cwd);
   await openTab(row.cwd, `${to.env}claude --resume ${row.sessionId}`);
 }
 
