@@ -1,6 +1,6 @@
 # Raycast extension
 
-Four Raycast commands for Claude Code sessions in Warp.
+Five Raycast commands for Claude Code sessions in Warp.
 
 **Search Claude History** finds a past conversation and gets you back into it.
 It searches the claude-history index (the rest of this repo) as you type,
@@ -12,6 +12,11 @@ another account.
 
 **Start Claude** opens a new session in a project's Warp tab, with a first
 prompt, on the account `claude-history route` picks.
+
+**Resume Handoff** lists the handoffs in `~/.claude/handoffs` and starts a
+session from one: Start Claude, prefilled with the folder the handoff names
+(its repo if that worktree is gone), the handoff skill's kickoff prompt, and a
+`--name` from the file name.
 
 **Claude Sessions Menu Bar** shows how many sessions need you, with the
 sessions, the recently ended ones and each account's usage in its menu.
