@@ -31,7 +31,7 @@
     {
       "name": "menu-bar",
       "title": "Claude Sessions Menu Bar",
-      "description": "How many Claude sessions need you, the ones that just ended, and each account's usage",
+      "description": "How many Claude sessions need you, with the running and recently ended ones",
       "mode": "menu-bar",
       "interval": "1m"
     },

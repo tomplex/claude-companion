@@ -19,7 +19,7 @@ session from one: Start Claude, prefilled with the folder the handoff names
 `--name` from the file name.
 
 **Claude Sessions Menu Bar** shows how many sessions need you, with the
-sessions, the recently ended ones and each account's usage in its menu.
+sessions and the recently ended ones in its menu.
 
 ## Switch Claude Session
 
@@ -54,7 +54,7 @@ remembers its last value.
 
 The number of sessions waiting on you, refreshed every minute. Its menu lists
 the running sessions (click to switch tabs), the recently ended ones (click to
-resume) and each account's usage, plus Start Claude and the full session list.
+resume), plus Start Claude and the full session list.
 
 ## Search Claude History
 

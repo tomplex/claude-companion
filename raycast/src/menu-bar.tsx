@@ -1,24 +1,12 @@
 import { Icon, LaunchType, MenuBarExtra, launchCommand, open } from "@raycast/api";
 import { usePromise } from "@raycast/utils";
 import { basename } from "node:path";
-import { resume, route, snapshot, type Meter } from "./live";
+import { resume, snapshot } from "./live";
 import { SECTIONS, sectionOf } from "./sessions";
 import { ACCOUNTS, accountOf } from "./warp";
 
-const meterName = (key: string) => (key === "session" ? "5h" : key === "week_all" ? "week" : key.replace(/^week_/, ""));
-const meters = (all: Record<string, Meter>) =>
-  Object.entries(all)
-    .map(([key, m]) => `${meterName(key)} ${m.percent ?? "?"}%`)
-    .join(" · ");
-
-async function load() {
-  // Usage failing (no network, no token) still leaves the sessions.
-  const [now, picked] = await Promise.all([snapshot(), route().catch(() => undefined)]);
-  return { ...now, usage: picked?.usage ?? {} };
-}
-
 export default function Command() {
-  const { data, isLoading } = usePromise(load);
+  const { data, isLoading } = usePromise(snapshot);
   const live = data?.live ?? [];
   const waiting = live.filter((row) => sectionOf(row.status) === "Needs you").length;
   const label = (row: { name?: string; cwd: string; configDir?: string }) =>
@@ -52,14 +40,6 @@ export default function Command() {
           ))}
         </MenuBarExtra.Section>
       ) : null}
-      <MenuBarExtra.Section title="Usage">
-        {Object.entries(data?.usage ?? {}).map(([id, u]) => (
-          <MenuBarExtra.Item
-            key={id}
-            title={`${ACCOUNTS.find((a) => a.id === id)?.label ?? id}: ${meters(u.meters)}`}
-          />
-        ))}
-      </MenuBarExtra.Section>
       <MenuBarExtra.Section>
         <MenuBarExtra.Item
           title="Start Claude…"
