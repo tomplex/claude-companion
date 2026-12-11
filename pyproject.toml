@@ -3,7 +3,7 @@ name = "claude-history"
 version = "0.1.0"
 description = "Searchable index over Claude Code conversation transcripts"
 requires-python = ">=3.11"
-dependencies = ["anthropic", "python-dotenv"]
+dependencies = ["anthropic", "httpx", "python-dotenv"]
 
 [project.scripts]
 claude-history = "history.cli:main"

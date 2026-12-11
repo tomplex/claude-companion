@@ -339,6 +339,12 @@ def _ts(value: str) -> int:
         return int(datetime.fromisoformat(value).timestamp())
 
 
+def _cmd_route(argv: list[str]) -> int:
+    from .route import main
+
+    return main(argv)
+
+
 _VERBS = {
     "hook": _cmd_hook,
     "backfill": _cmd_backfill,
@@ -348,4 +354,5 @@ _VERBS = {
     "clean": _cmd_clean,
     "reindex": _cmd_reindex,
     "resummarize": _cmd_resummarize,
+    "route": _cmd_route,
 }
