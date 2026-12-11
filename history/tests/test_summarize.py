@@ -47,7 +47,19 @@ def test_build_prompt_includes_key_fields():
     assert "reading the file" not in prompt
 
 
-def test_call_summarizer_uses_forced_tool_use():
+def test_call_summarizer_stops_on_a_refusal():
+    """A declined request stays declined on the same prompt: no retries."""
+    mock_client = MagicMock()
+    refused = MagicMock()
+    refused.content = []
+    refused.stop_reason = "refusal"
+    mock_client.messages.create.return_value = refused
+
+    assert call_summarizer(mock_client, _sample_record()) is None
+    assert mock_client.messages.create.call_count == 1
+
+
+def test_call_summarizer_offers_the_tool_without_forcing_it():
     mock_client = MagicMock()
     mock_block = MagicMock()
     mock_block.type = "tool_use"
@@ -68,8 +80,12 @@ def test_call_summarizer_uses_forced_tool_use():
 
     # Verify the call shape
     call_kwargs = mock_client.messages.create.call_args.kwargs
-    assert call_kwargs["tool_choice"] == {"type": "tool", "name": "save_session_summary"}
+    # Sonnet 5.5 and Opus 5.5 answer a forced tool choice with a 400.
+    assert call_kwargs["tool_choice"] == {"type": "auto"}
     assert call_kwargs["tools"] == [SUMMARIZE_TOOL]
+    # Thinking counts toward max_tokens on those models: low effort, room to spare.
+    assert call_kwargs["output_config"] == {"effort": "low"}
+    assert call_kwargs["max_tokens"] >= 4096
     # Prompt caching set on the system block
     assert call_kwargs["system"][0]["cache_control"] == {"type": "ephemeral"}
     assert call_kwargs["system"][0]["text"] == SUMMARIZE_SYSTEM_PROMPT

@@ -14,6 +14,17 @@ FIXTURE_DIR = Path(__file__).parent / "fixtures"
 OLD_MTIME = 1700000000
 
 
+@pytest.fixture(autouse=True)
+def _no_real_user_state(tmp_path, monkeypatch):
+    """Indexing copies each transcript into the archive: without this every
+    test that indexes a fixture writes it into the real ~/.claude/projects-archive.
+    The CLI also loads the user's key file, which would hand tests a live API
+    key and the user's model choice."""
+    monkeypatch.setattr("history.indexer.ARCHIVE_DIR", tmp_path / "archive")
+    monkeypatch.setenv("CLAUDE_HISTORY_ENV", str(tmp_path / "no-such.env"))
+    monkeypatch.delenv("CLAUDE_HISTORY_MODEL", raising=False)
+
+
 @pytest.fixture
 def fixture_dir() -> Path:
     """Path to the JSONL fixtures directory. Back-dates every fixture's

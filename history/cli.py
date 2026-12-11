@@ -18,6 +18,9 @@ def main(argv: list[str] | None = None) -> int:
         level=os.environ.get("HISTORY_LOG_LEVEL", "INFO"),
         format="%(asctime)s %(levelname)s %(name)s: %(message)s",
     )
+    # One INFO line per API request otherwise lands in the middle of search output.
+    for noisy in ("httpx", "httpx2"):
+        logging.getLogger(noisy).setLevel(logging.WARNING)
     # ANTHROPIC_API_KEY lives in a file, not the shell: exported, it would
     # switch Claude Code itself to API billing. An installed command has no
     # repo root to find a .env in, so the file sits beside the index.
@@ -199,16 +202,16 @@ def _cmd_stats(argv: list[str]) -> int:
         ).fetchone()[0]
         null_summary = conn.execute("SELECT COUNT(*) FROM sessions WHERE summary IS NULL").fetchone()[0]
         last_scan = get_meta(conn, "last_full_scan_at")
-        model = get_meta(conn, "haiku_model")
+        model = os.environ.get("CLAUDE_HISTORY_MODEL") or get_meta(conn, "haiku_model")
         mech_ver = get_meta(conn, "mechanical_version")
     finally:
         conn.close()
     print(f"sessions: {total}")
-    print(f"  Haiku-summarized: {summarized}")
+    print(f"  model-summarized: {summarized}")
     print(f"  heuristic (trivial): {heuristic}")
     print(f"  no summary: {null_summary}")
     print(f"  mechanical_version: {mech_ver}")
-    print(f"  haiku_model: {model}")
+    print(f"  summary model: {model}")
     if last_scan:
         print(f"  last full scan: {_fmt_ts(int(last_scan))}")
     return 0

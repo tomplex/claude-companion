@@ -20,6 +20,12 @@ API billing. Without it sessions are still indexed on their mechanical fields
 (FTS over the messages, project, branch) with `summary=NULL`;
 `claude-history resummarize --missing` fills those in once a key is set.
 
+Summaries are written by Haiku 5.5 unless `CLAUDE_HISTORY_MODEL` names another
+model (`claude-sonnet-5-5`, `claude-opus-5-5`); the same file is the place for
+it. A larger model costs 20–40× as much per session. `resummarize --all`
+rewrites every summary on the current model; if it is interrupted,
+`reindex --all` finishes the rows it had not reached.
+
 ## Verbs
 
 | Verb | Purpose |

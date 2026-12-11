@@ -23,4 +23,16 @@ exclude = ["history/tests"]
 testpaths = ["history/tests"]
 
 [tool.ruff]
+target-version = "py311"
 line-length = 120
+
+[tool.ruff.lint]
+# The gate this code was written under in periscope. E501 (line length) and
+# E701/E702 (terse multi-statement lines) are deliberate style, so off.
+select = ["E", "F", "W", "I", "UP", "B", "SIM", "C4", "PIE", "RET", "PERF"]
+ignore = ["E501", "E701", "E702"]
+
+[tool.ruff.lint.per-file-ignores]
+# Tests group imports under section-divider comments on purpose (E402) and
+# bind small lambda fixtures to names for readability (E731).
+"history/tests/**" = ["E402", "E731"]

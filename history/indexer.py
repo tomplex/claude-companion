@@ -266,7 +266,10 @@ def index_one(
 
     conn = connect(db_path)
     try:
-        target_model = model or get_meta(conn, "haiku_model") or DEFAULT_HAIKU_MODEL
+        # Read here, not at import: the CLI loads the env file after importing this module.
+        target_model = (
+            model or os.environ.get("CLAUDE_HISTORY_MODEL") or get_meta(conn, "haiku_model") or DEFAULT_HAIKU_MODEL
+        )
         row = conn.execute(
             "SELECT summary, tags, summary_input_hash, summary_model, "
             "outcome, category, notable, topics FROM sessions WHERE session_id = ?",

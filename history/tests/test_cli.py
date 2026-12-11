@@ -187,3 +187,24 @@ def test_cli_search_without_words_lists_sessions_in_a_date_range(tmp_path, fixtu
     # The same bounds narrow a search with words.
     assert "normal-001" in listed("investigate", "--since", "2000-01-01")
     assert listed("investigate", "--since", "2100-01-01") == ""
+
+
+def test_cli_summarizes_on_the_model_the_environment_names(tmp_path, fixture_dir, monkeypatch, capsys):
+    import os
+
+    cwd_dir = tmp_path / "projects" / "-Users-tom-dev-foo"
+    cwd_dir.mkdir(parents=True)
+    shutil.copy(fixture_dir / "normal_session.jsonl", cwd_dir / "n1.jsonl")
+    os.utime(cwd_dir / "n1.jsonl", (1700000000, 1700000000))
+    db_path = tmp_path / "h.db"
+    monkeypatch.setenv("CLAUDE_HISTORY_MODEL", "model-x")
+    client = _fake_anthropic()
+    with patch("history.indexer.get_anthropic_client", return_value=client):
+        main(["backfill", "--projects-dir", str(tmp_path / "projects"), "--db-path", str(db_path), "--workers", "1"])
+        assert client.messages.create.call_args.kwargs["model"] == "model-x"
+        # A flag on the run still wins.
+        main(["resummarize", "--all", "--model", "model-y", "--db-path", str(db_path), "--workers", "1"])
+        assert client.messages.create.call_args.kwargs["model"] == "model-y"
+    capsys.readouterr()
+    main(["stats", "--db-path", str(db_path)])
+    assert "summary model: model-x" in capsys.readouterr().out

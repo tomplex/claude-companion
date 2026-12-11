@@ -1,4 +1,4 @@
-"""Generate session summaries via the Anthropic SDK with forced tool-use."""
+"""Generate session summaries via the Anthropic SDK and a summary tool."""
 
 from __future__ import annotations
 
@@ -22,9 +22,10 @@ SUMMARIZE_TOOL = {
             "summary": {
                 "type": "string",
                 "description": (
-                    "2-3 sentences in past tense. Concrete: file names, error messages, "
-                    "decisions made, what was actually fixed/built. Describe the work done, "
-                    "not what the user asked for."
+                    "One sentence, two at most, under 200 characters, in past tense. Lead "
+                    "with what was built, fixed or decided, and name the one or two "
+                    "specifics (a file, an error, a decision) that identify this session. "
+                    "Describe the work done, not what the user asked for."
                 ),
             },
             "tags": {
@@ -131,15 +132,19 @@ def build_summary_prompt(rec: SessionRecord) -> str:
 def call_summarizer(
     client, rec: SessionRecord, *, model: str = "claude-haiku-5-5", max_retries: int = 3
 ) -> SummaryResult | None:
-    """Single Haiku call with forced tool-use. Returns None on persistent failure
-    (caller stores summary=NULL and logs)."""
+    """One model call that should answer with the summary tool. Returns None on a
+    refusal or persistent failure (caller stores summary=NULL and logs)."""
     body = build_summary_prompt(rec)
     last_failure: str | None = None
     for attempt in range(max_retries + 1):
         try:
             msg = client.messages.create(
                 model=model,
-                max_tokens=1024,
+                # Thinking is on by default on Sonnet/Opus 5.5 and counts toward
+                # max_tokens: low effort keeps it short, the ceiling keeps it from
+                # cutting the tool call off.
+                max_tokens=16000,
+                output_config={"effort": "low"},
                 # cache_control here may be silently ignored: Anthropic prompt
                 # caching has a ~1024-token minimum prefix and our system+tools
                 # together fall short. Task 13 verifies actual caching via
@@ -153,7 +158,10 @@ def call_summarizer(
                     }
                 ],
                 tools=[SUMMARIZE_TOOL],
-                tool_choice={"type": "tool", "name": SUMMARIZE_TOOL["name"]},
+                # Not forced: Sonnet 5.5 and Opus 5.5 reject a forced tool choice
+                # with a 400. The system prompt asks for the call; a reply without
+                # one is retried below.
+                tool_choice={"type": "auto"},
                 messages=[{"role": "user", "content": body}],
             )
         except Exception as e:
@@ -169,6 +177,11 @@ def call_summarizer(
                 log.info("summarize: rate-limited, sleeping %ds before retry", sleep_s)
                 _t.sleep(sleep_s)
             continue
+        if getattr(msg, "stop_reason", None) == "refusal":
+            # A safety classifier declined; the same prompt declines again.
+            category = getattr(getattr(msg, "stop_details", None), "category", None)
+            log.error("summarize: refused (%s) for %s", category, rec.session_id)
+            return None
         # Walk the response. Track WHY parsing fell through so the error log
         # tells us whether the model didn't call the tool, or called it but
         # with malformed/truncated input.
