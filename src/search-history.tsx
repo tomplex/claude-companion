@@ -5,8 +5,6 @@ import {
   Icon,
   List,
   closeMainWindow,
-  getPreferenceValues,
-  open,
   showHUD,
 } from "@raycast/api";
 import { showFailureToast, useCachedPromise, usePromise } from "@raycast/utils";
@@ -24,7 +22,7 @@ import {
   statSync,
   writeFileSync,
 } from "node:fs";
-import { homedir, tmpdir } from "node:os";
+import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
 import { promisify } from "node:util";
 import { useState } from "react";
@@ -35,44 +33,18 @@ import {
   parseRows,
   resumeDir,
   shellQuote,
-  tabConfig,
   transcriptMarkdown,
   type Row,
   type Session,
 } from "./resume";
+import { ACCOUNTS, HOME, WARP, openTab, preferences, tilde, type Account } from "./warp";
 
 type TitledRow = Row & { title: string; closed: number };
 type LoadedSession = Session & { title?: string; account?: string };
 
-const HOME = homedir();
-const tilde = (path: string) => path.replace(HOME, "~");
-const preferences = getPreferenceValues<Preferences>();
 // Raycast does not load the shell profile, so the command is found by path, not on PATH.
 const HISTORY = preferences.historyPath.replace(/^~/, HOME);
 const ARCHIVE = join(HOME, ".claude/projects-archive");
-const WARP =
-  preferences.warp === "oss" || (preferences.warp === "auto" && existsSync("/Applications/WarpOss.app"))
-    ? { app: "WarpOss", scheme: "warposs", config: ".warp-oss" }
-    : { app: "Warp", scheme: "warp", config: ".warp" };
-// One fixed file, overwritten per resume: a file per session would fill Warp's tab-config menu.
-const TAB_CONFIG = join(HOME, WARP.config, "tab_configs/claude-history-resume.toml");
-// The default login keeps its config in ~/.claude.json. Any other has a ~/.claude-* directory of its own
-// and is chosen with CLAUDE_CONFIG_DIR. Each config names its account; a transcript names its owner.
-const ACCOUNTS = [
-  { dir: join(HOME, ".claude"), config: join(HOME, ".claude.json"), env: "" },
-  ...readdirSync(HOME)
-    .filter((name) => name.startsWith(".claude-") && existsSync(join(HOME, name, ".claude.json")))
-    .map((name) => ({
-      dir: join(HOME, name),
-      config: join(HOME, name, ".claude.json"),
-      env: `CLAUDE_CONFIG_DIR=${shellQuote(join(HOME, name))} `,
-    })),
-].map((account) => ({
-  ...account,
-  label: tilde(account.dir),
-  uuid: JSON.parse(readFileSync(account.config, "utf8")).oauthAccount?.accountUuid as string | undefined,
-}));
-type Account = (typeof ACCOUNTS)[number];
 // `search` prints no transcript path, and a transcript's folder is not always named after the index's directory.
 // Claude writes to a transcript as it exits and the archive copy keeps that time, so it is when the session closed.
 const transcripts = new Map<string, { path: string; closed: number }>();
@@ -165,9 +137,7 @@ async function prepare(id: string, on?: Account) {
 
 async function resumeInWarp(id: string, on?: Account) {
   const { dir, account, command } = await prepare(id, on);
-  mkdirSync(dirname(TAB_CONFIG), { recursive: true });
-  writeFileSync(TAB_CONFIG, tabConfig(dir, command));
-  await open(`${WARP.scheme}://tab_config/claude-history-resume`);
+  await openTab(dir, command);
   await showHUD(`Resuming in ${tilde(dir)}` + (ACCOUNTS.length > 1 ? ` on ${account.label}` : ""));
 }
 
