@@ -5,7 +5,9 @@
   "description": "Search past Claude Code conversations and resume them in Warp",
   "icon": "icon.png",
   "author": "tom",
-  "categories": ["Developer Tools"],
+  "categories": [
+    "Developer Tools"
+  ],
   "license": "MIT",
   "commands": [
     {
@@ -19,6 +21,19 @@
       "title": "Switch Claude Session",
       "description": "Jump to a running Claude Code session's Warp tab, the ones waiting on you first",
       "mode": "view"
+    },
+    {
+      "name": "start-claude",
+      "title": "Start Claude",
+      "description": "Start Claude in a project's Warp tab, with a first prompt, on the account periscope's policy picks",
+      "mode": "view"
+    },
+    {
+      "name": "menu-bar",
+      "title": "Claude Sessions Menu Bar",
+      "description": "How many Claude sessions need you, the ones that just ended, and each account's usage",
+      "mode": "menu-bar",
+      "interval": "1m"
     }
   ],
   "preferences": [
@@ -38,10 +53,35 @@
       "required": false,
       "default": "auto",
       "data": [
-        { "title": "Automatic", "value": "auto" },
-        { "title": "Warp", "value": "stable" },
-        { "title": "WarpOss (self-built)", "value": "oss" }
+        {
+          "title": "Automatic",
+          "value": "auto"
+        },
+        {
+          "title": "Warp",
+          "value": "stable"
+        },
+        {
+          "title": "WarpOss (self-built)",
+          "value": "oss"
+        }
       ]
+    },
+    {
+      "name": "periscopePath",
+      "title": "Periscope Checkout",
+      "description": "Where periscope is checked out; its routing and usage code picks an account.",
+      "type": "textfield",
+      "required": false,
+      "default": "~/dev/periscope"
+    },
+    {
+      "name": "projectsPath",
+      "title": "Projects Folder",
+      "description": "Start Claude offers each git checkout directly under this folder.",
+      "type": "textfield",
+      "required": false,
+      "default": "~/dev"
     }
   ],
   "dependencies": {
