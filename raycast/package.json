@@ -1,0 +1,101 @@
+{
+  "$schema": "https://www.raycast.com/schemas/extension.json",
+  "name": "claude-history",
+  "title": "Claude History",
+  "description": "Search past Claude Code conversations and resume them in Warp",
+  "icon": "icon.png",
+  "author": "tom",
+  "categories": [
+    "Developer Tools"
+  ],
+  "license": "MIT",
+  "commands": [
+    {
+      "name": "search-history",
+      "title": "Search Claude History",
+      "description": "Search past Claude Code conversations and resume one in a Warp tab",
+      "mode": "view"
+    },
+    {
+      "name": "switch-session",
+      "title": "Switch Claude Session",
+      "description": "Jump to a running Claude Code session's Warp tab, the ones waiting on you first",
+      "mode": "view"
+    },
+    {
+      "name": "start-claude",
+      "title": "Start Claude",
+      "description": "Start Claude in a project's Warp tab, with a first prompt, on the account periscope's policy picks",
+      "mode": "view"
+    },
+    {
+      "name": "menu-bar",
+      "title": "Claude Sessions Menu Bar",
+      "description": "How many Claude sessions need you, the ones that just ended, and each account's usage",
+      "mode": "menu-bar",
+      "interval": "1m"
+    }
+  ],
+  "preferences": [
+    {
+      "name": "historyPath",
+      "title": "claude-history Command",
+      "description": "Where the claude-history command is installed.",
+      "type": "textfield",
+      "required": false,
+      "default": "~/.local/bin/claude-history"
+    },
+    {
+      "name": "warp",
+      "title": "Warp Build",
+      "description": "Which Warp opens a resumed session. Automatic picks a self-built WarpOss when one is installed.",
+      "type": "dropdown",
+      "required": false,
+      "default": "auto",
+      "data": [
+        {
+          "title": "Automatic",
+          "value": "auto"
+        },
+        {
+          "title": "Warp",
+          "value": "stable"
+        },
+        {
+          "title": "WarpOss (self-built)",
+          "value": "oss"
+        }
+      ]
+    },
+    {
+      "name": "periscopePath",
+      "title": "Periscope Checkout",
+      "description": "Where periscope is checked out; its routing and usage code picks an account.",
+      "type": "textfield",
+      "required": false,
+      "default": "~/dev/periscope"
+    },
+    {
+      "name": "projectsPath",
+      "title": "Projects Folder",
+      "description": "Start Claude offers each git checkout directly under this folder.",
+      "type": "textfield",
+      "required": false,
+      "default": "~/dev"
+    }
+  ],
+  "dependencies": {
+    "@raycast/api": "^2.16.1",
+    "@raycast/utils": "^2.3.3"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "@types/react": "^19.0.0",
+    "typescript": "^5.8.0"
+  },
+  "scripts": {
+    "build": "ray build",
+    "dev": "ray develop",
+    "test": "node --test src/*.test.ts"
+  }
+}
