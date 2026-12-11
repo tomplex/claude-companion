@@ -61,6 +61,8 @@ export function resumeDir(
   return dir;
 }
 
+export const shellQuote = (text: string) => `'${text.replaceAll("'", "'\\''")}'`;
+
 // One pane: Warp's tab-config link takes no parameters, so every value is literal.
 export const tabConfig = (dir: string, command: string) =>
   `name = "Resume from history"

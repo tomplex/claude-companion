@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { cwdsIn, encodeDir, lastField, parseRows, resumeDir, tabConfig } from "./resume.ts";
+import { cwdsIn, encodeDir, lastField, parseRows, resumeDir, shellQuote, tabConfig } from "./resume.ts";
 
 const existing = (...paths: string[]) => (path: string) => paths.includes(path) || path === "/";
 
@@ -34,6 +34,10 @@ test("resumeDir falls back to the index's directory, a removed worktree's repo, 
   assert.equal(resumeDir(encodeDir(worktree), "/repo", ["/repo", worktree], existing("/repo")), "/repo");
   assert.equal(resumeDir(encodeDir(worktree), worktree, [worktree], existing("/repo")), "/repo");
   assert.equal(resumeDir("-dev-gone-deep", "/dev/gone/deep", [], existing("/dev")), "/dev");
+});
+
+test("shellQuote survives spaces and quotes", () => {
+  assert.equal(shellQuote("/a b/it's"), "'/a b/it'\\''s'");
 });
 
 test("tabConfig quotes the directory and command", () => {

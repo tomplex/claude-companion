@@ -15,6 +15,29 @@
       "mode": "view"
     }
   ],
+  "preferences": [
+    {
+      "name": "historyPath",
+      "title": "claude-history Command",
+      "description": "Where the claude-history command is installed.",
+      "type": "textfield",
+      "required": false,
+      "default": "~/.local/bin/claude-history"
+    },
+    {
+      "name": "warp",
+      "title": "Warp Build",
+      "description": "Which Warp opens a resumed session. Automatic picks a self-built WarpOss when one is installed.",
+      "type": "dropdown",
+      "required": false,
+      "default": "auto",
+      "data": [
+        { "title": "Automatic", "value": "auto" },
+        { "title": "Warp", "value": "stable" },
+        { "title": "WarpOss (self-built)", "value": "oss" }
+      ]
+    }
+  ],
   "dependencies": {
     "@raycast/api": "^2.16.1",
     "@raycast/utils": "^2.3.3"

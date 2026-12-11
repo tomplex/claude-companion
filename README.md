@@ -13,9 +13,12 @@ index as you type, previews the selected session and resumes it in a new Warp ta
   account, branch, dates, files and the first few turns.
 - **Enter** resumes the session in a new Warp tab, in its directory, on the
   account that owns it.
-- **Cmd+Enter** resumes it on the other account. Claude asks before it copies
-  the session over.
+- **Cmd+Shift+C** copies the resume command (`cd <dir> && claude --resume <id>`)
+  for any other terminal.
 - **Cmd+T** opens the whole transcript as markdown in Warp.
+
+With more than one Claude account there's also a "Resume on ..." action per
+other account. Claude asks before it copies the session over.
 
 It can also resume sessions Claude Code has already cleaned up. Claude deletes
 transcripts from `~/.claude/projects` after about 30 days. claude-history keeps
@@ -27,16 +30,29 @@ the repo the worktree belonged to, or the nearest parent that still exists.
 
 ## Requirements
 
-This is built around my setup and some of it is hardcoded in
-`src/search-history.tsx`:
+- [claude-history](https://github.com/tomplex/claude-history), with its
+  SessionEnd hook indexing sessions. The extension looks for the command at
+  `~/.local/bin/claude-history` - there's a preference if yours is elsewhere.
+- [Warp](https://www.warp.dev) for the one-key resume and the transcript view.
+  Without it, copying the resume command still works.
 
-- [claude-history](https://github.com/tomplex/claude-history) installed at
-  `~/.local/bin/claude-history`, with its SessionEnd hook indexing sessions.
-- A self-built Warp: `WarpOss.app`, `warposs://` links, config in
-  `~/.warp-oss`. Stable Warp uses `warp://` and `~/.warp`, which isn't wired up.
-- Two Claude accounts, launched as `claude` (config in `~/.claude.json`) and
-  `claude-b` (config in `~/.claude-b`), sharing one `projects` directory. The
-  command won't start without the second config file.
+Two preferences, both optional:
+
+| Preference | Default | |
+|---|---|---|
+| claude-history Command | `~/.local/bin/claude-history` | Raycast doesn't load your shell profile, so it needs the path. |
+| Warp Build | Automatic | Warp, or a self-built WarpOss. Automatic picks WarpOss when it's installed. |
+
+### More than one account
+
+Nothing to configure. The default login is the one in `~/.claude.json`. Any
+`~/.claude-*` directory with its own `.claude.json` counts as another account
+and is launched with `CLAUDE_CONFIG_DIR` pointing at it. I run a second one out
+of `~/.claude-b`.
+
+The transcript records which account owns a session, so Enter picks the right
+one. If your accounts don't share a `projects` directory, the transcript is
+copied into the target account's before resuming.
 
 ## Install
 
@@ -53,10 +69,11 @@ After a change, `npm run build` updates the installed copy.
 
 Warp can open a tab from a config file through a link, but the link takes no
 parameters. So the extension writes a one-pane config to
-`~/.warp-oss/tab_configs/claude-history-resume.toml` (the directory plus
-`claude --resume <id>`) and opens `warposs://tab_config/claude-history-resume`.
+`~/.warp/tab_configs/claude-history-resume.toml` (the directory plus
+`claude --resume <id>`) and opens `warp://tab_config/claude-history-resume`.
 It's one fixed file, overwritten each time, so Warp's tab config menu gets one
-extra entry rather than one per session.
+extra entry rather than one per session. A self-built WarpOss uses `~/.warp-oss`
+and `warposs://` instead.
 
 Which account owns a session, and Claude's title for it, come from the
 transcript itself - Claude rewrites both at every turn. Sessions from before
