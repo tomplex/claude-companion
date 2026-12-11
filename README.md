@@ -23,8 +23,13 @@ API billing. Without it sessions are still indexed on their mechanical fields
 Summaries are written by Haiku 5.5 unless `CLAUDE_HISTORY_MODEL` names another
 model (`claude-sonnet-5-5`, `claude-opus-5-5`); the same file is the place for
 it. A larger model costs 20–40× as much per session. `resummarize --all`
-rewrites every summary on the current model; if it is interrupted,
-`reindex --all` finishes the rows it had not reached.
+rewrites every summary on that model; if it is interrupted, `reindex --all`
+finishes the rows it had not reached. Set the model in the file rather than
+with `--model` for such a run: the resume, the hook and the daily backfill
+read the file, not the flag. `stats` lists how many summaries each model wrote.
+
+A session a safety classifier declines keeps the summary it had, or gets the
+mechanical one; it is not retried until `resummarize --all`.
 
 ## Verbs
 

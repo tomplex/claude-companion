@@ -28,7 +28,7 @@ from .extract import (
     is_trivial,
 )
 from .jsonl import parse_jsonl
-from .summarize import SummaryResult, call_summarizer
+from .summarize import Refused, SummaryResult, call_summarizer
 
 log = logging.getLogger(__name__)
 
@@ -315,7 +315,26 @@ def index_one(
             conn.commit()
             return {"status": "no-api-key", "session_id": rec.session_id, "source_mtime": rec.source_mtime}
 
-        result: SummaryResult | None = call_summarizer(client, rec, model=target_model)
+        try:
+            result: SummaryResult | None = call_summarizer(client, rec, model=target_model)
+        except Refused:
+            # Settled rather than left NULL: a NULL summary is retried, and billed,
+            # by every backfill, and the same prompt is declined again.
+            if row is not None and row["summary"] is not None:
+                kept: dict[str, Any] = {
+                    "summary": row["summary"],
+                    "tags_csv": row["tags"],
+                    "summary_model": row["summary_model"],
+                    "outcome": row["outcome"],
+                    "category": row["category"],
+                    "notable": row["notable"],
+                    "topics_json": row["topics"],
+                }
+            else:
+                kept = {"summary": heuristic_summary(rec), "tags_csv": None, "summary_model": None}
+            _upsert(conn, rec, summary_input_hash=new_hash, **kept)
+            conn.commit()
+            return {"status": "summary-refused", "session_id": rec.session_id, "source_mtime": rec.source_mtime}
         if result is None:
             _upsert(conn, rec, summary=None, tags_csv=None, summary_input_hash=new_hash, summary_model=None)
             conn.commit()

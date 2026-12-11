@@ -23,6 +23,8 @@ def _no_real_user_state(tmp_path, monkeypatch):
     monkeypatch.setattr("history.indexer.ARCHIVE_DIR", tmp_path / "archive")
     monkeypatch.setenv("CLAUDE_HISTORY_ENV", str(tmp_path / "no-such.env"))
     monkeypatch.delenv("CLAUDE_HISTORY_MODEL", raising=False)
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    monkeypatch.setattr("history.indexer._anthropic_client", None)
 
 
 @pytest.fixture

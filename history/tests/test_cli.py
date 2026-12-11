@@ -208,3 +208,34 @@ def test_cli_summarizes_on_the_model_the_environment_names(tmp_path, fixture_dir
     capsys.readouterr()
     main(["stats", "--db-path", str(db_path)])
     assert "summary model: model-x" in capsys.readouterr().out
+
+
+def test_cli_a_refused_session_is_settled_and_not_billed_again(tmp_path, fixture_dir, capsys):
+    import os
+
+    from history.db import connect
+
+    cwd_dir = tmp_path / "projects" / "-Users-tom-dev-foo"
+    cwd_dir.mkdir(parents=True)
+    shutil.copy(fixture_dir / "normal_session.jsonl", cwd_dir / "n1.jsonl")
+    os.utime(cwd_dir / "n1.jsonl", (1700000000, 1700000000))
+    db_path = tmp_path / "h.db"
+    backfill = ["backfill", "--projects-dir", str(tmp_path / "projects"), "--db-path", str(db_path), "--workers", "1"]
+
+    refusing = MagicMock()
+    refusing.messages.create.return_value = MagicMock(content=[], stop_reason="refusal")
+    with patch("history.indexer.get_anthropic_client", return_value=refusing):
+        main(backfill)
+        main(backfill)
+    assert refusing.messages.create.call_count == 1
+    conn = connect(db_path)
+    summary, model = conn.execute("SELECT summary, summary_model FROM sessions").fetchone()
+    assert summary and model is None
+
+    # A session that already has a model summary keeps it when a later run is refused.
+    with patch("history.indexer.get_anthropic_client", return_value=_fake_anthropic()):
+        main(["resummarize", "--all", "--db-path", str(db_path), "--workers", "1"])
+    with patch("history.indexer.get_anthropic_client", return_value=refusing):
+        main(["resummarize", "--all", "--db-path", str(db_path), "--workers", "1"])
+    assert conn.execute("SELECT summary, summary_model FROM sessions").fetchone()[:] == ("x", "claude-haiku-5-5")
+    conn.close()

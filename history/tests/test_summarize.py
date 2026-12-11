@@ -1,9 +1,12 @@
 from unittest.mock import MagicMock
 
+import pytest
+
 from history.extract import SessionRecord
 from history.summarize import (
     SUMMARIZE_SYSTEM_PROMPT,
     SUMMARIZE_TOOL,
+    Refused,
     SummaryResult,
     build_summary_prompt,
     call_summarizer,
@@ -55,7 +58,8 @@ def test_call_summarizer_stops_on_a_refusal():
     refused.stop_reason = "refusal"
     mock_client.messages.create.return_value = refused
 
-    assert call_summarizer(mock_client, _sample_record()) is None
+    with pytest.raises(Refused):
+        call_summarizer(mock_client, _sample_record())
     assert mock_client.messages.create.call_count == 1
 
 

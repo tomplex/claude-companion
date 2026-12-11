@@ -86,6 +86,10 @@ SUMMARIZE_SYSTEM_PROMPT = (
 MAX_USER_MSGS_CHARS = 6000 * 4
 
 
+class Refused(Exception):
+    """A safety classifier declined the request."""
+
+
 @dataclass
 class SummaryResult:
     summary: str
@@ -132,8 +136,9 @@ def build_summary_prompt(rec: SessionRecord) -> str:
 def call_summarizer(
     client, rec: SessionRecord, *, model: str = "claude-haiku-5-5", max_retries: int = 3
 ) -> SummaryResult | None:
-    """One model call that should answer with the summary tool. Returns None on a
-    refusal or persistent failure (caller stores summary=NULL and logs)."""
+    """One model call that should answer with the summary tool. Returns None on
+    persistent failure (caller stores summary=NULL and logs); raises Refused when
+    the request is declined."""
     body = build_summary_prompt(rec)
     last_failure: str | None = None
     for attempt in range(max_retries + 1):
@@ -181,7 +186,7 @@ def call_summarizer(
             # A safety classifier declined; the same prompt declines again.
             category = getattr(getattr(msg, "stop_details", None), "category", None)
             log.error("summarize: refused (%s) for %s", category, rec.session_id)
-            return None
+            raise Refused(category)
         # Walk the response. Track WHY parsing fell through so the error log
         # tells us whether the model didn't call the tool, or called it but
         # with malformed/truncated input.

@@ -201,6 +201,9 @@ def _cmd_stats(argv: list[str]) -> int:
             "SELECT COUNT(*) FROM sessions WHERE summary IS NOT NULL AND summary_model IS NULL"
         ).fetchone()[0]
         null_summary = conn.execute("SELECT COUNT(*) FROM sessions WHERE summary IS NULL").fetchone()[0]
+        by_model = conn.execute(
+            "SELECT summary_model, COUNT(*) FROM sessions WHERE summary_model IS NOT NULL GROUP BY 1 ORDER BY 2 DESC"
+        ).fetchall()
         last_scan = get_meta(conn, "last_full_scan_at")
         model = os.environ.get("CLAUDE_HISTORY_MODEL") or get_meta(conn, "haiku_model")
         mech_ver = get_meta(conn, "mechanical_version")
@@ -208,6 +211,8 @@ def _cmd_stats(argv: list[str]) -> int:
         conn.close()
     print(f"sessions: {total}")
     print(f"  model-summarized: {summarized}")
+    for name, count in by_model:
+        print(f"    {name}: {count}")
     print(f"  heuristic (trivial): {heuristic}")
     print(f"  no summary: {null_summary}")
     print(f"  mechanical_version: {mech_ver}")
