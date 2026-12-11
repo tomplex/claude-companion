@@ -26,9 +26,9 @@ SUMMARIZE_TOOL = {
                     "the hard limit and a longer summary is cut off where it is shown. Lead "
                     "with what was built, fixed or decided, and name the one or two "
                     "specifics (an error, a decision, a number) that identify this session. "
-                    "Say what the change does. Never name a file or path that was edited: "
-                    "those are indexed separately. Describe the work done, not what the "
-                    "user asked for."
+                    "Say what the change does in plain words. The summary contains no file "
+                    "names, directory names or paths, edited or not: those are indexed "
+                    "separately. Describe the work done, not what the user asked for."
                 ),
             },
             "tags": {
